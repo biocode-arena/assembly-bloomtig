@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="946" viewBox="0 0 480 946" font-family="Inter, -apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, &#x27;Liberation Sans&#x27;, sans-serif" role="img" aria-labelledby="figure-title figure-description">
+<title id="figure-title">How BloomTig works</title>
+<desc id="figure-description">BloomTig, assembly: 6 stages of the default run, with code evidence.</desc>
+<rect x="0.5" y="0.5" width="479" height="945" fill="#ffffff" stroke="#d5dde1" rx="8"/>
+<text x="16" y="29.4" font-size="15" fill="#202c3a" font-weight="600">BloomTig</text>
+<text x="16" y="49.32" font-size="12" fill="#56657a">assembly · default run as benchmarked</text>
+<defs><marker id="arrow" markerWidth="7" markerHeight="6" refX="7" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L7,3 L0,6 Z" fill="#56657a"/></marker></defs>
+<rect x="8" y="373" width="464" height="461" fill="#edf2f3" rx="6" data-loop="0"/>
+<path d="M240,222 V246" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,353 V401" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,490 V514" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,603 V627" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,716 V740" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,826 V858" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,112 V136" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)" data-first-input="manifest"/>
+<rect x="34" y="379" width="165.99" height="16" fill="#edf2f3"/>
+<path d="M27,384 A6,6 0 1,0 28,389 M27,384 l-4,-1 m4,1 l-1,4" fill="none" stroke="#56657a" stroke-width="1.2"/>
+<text x="36" y="390.96" font-size="11" fill="#56657a">For each unvisited solid seed</text>
+<g data-stage="encode">
+<rect x="16" y="136" width="448" height="86" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="157.04" font-size="14" fill="#202c3a" font-weight="600">Encode read k-mers</text>
+<text x="28" y="177.32" font-size="12" fill="#56657a">Pool Illumina reads as canonical 63-mers; reset at non-ACGT bases or</text>
+<text x="28" y="192.32" font-size="12" fill="#56657a">Phred scores below 10.</text>
+<text x="28" y="206.96" font-size="11" fill="#56657a">Drops: non-Illumina rows</text>
+</g>
+<g data-stage="count">
+<rect x="16" y="246" width="448" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="265.96" font-size="11" fill="#56657a" font-weight="600">Read error handling</text>
+<text x="28" y="288.04" font-size="14" fill="#202c3a" font-weight="600">Count solid k-mers</text>
+<text x="28" y="308.32" font-size="12" fill="#56657a">Count occurrences only when 4 Bloom bits were set; keep exact</text>
+<text x="28" y="323.32" font-size="12" fill="#56657a">stored counts ≥1, capped at 32,767.</text>
+<text x="28" y="337.96" font-size="11" fill="#56657a">Drops: keys never admitted</text>
+</g>
+<g data-stage="neighbours">
+<rect x="16" y="401" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<rect x="28" y="413" width="8" height="8" transform="rotate(45 32 417)" fill="#D55E00"/>
+<text x="40" y="420.96" font-size="11" fill="#56657a" font-weight="600">Graph model</text>
+<text x="28" y="443.04" font-size="14" fill="#202c3a" font-weight="600">Find overlapping neighbours</text>
+<text x="28" y="463.32" font-size="12" fill="#56657a">Query an implicit de Bruijn graph during extension: solid 63-mers</text>
+<text x="28" y="478.32" font-size="12" fill="#56657a">connect through exact 62-base overlaps.</text>
+</g>
+<g data-stage="support">
+<rect x="16" y="514" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="533.96" font-size="11" fill="#56657a" font-weight="600">Repeat and path resolution</text>
+<text x="28" y="556.04" font-size="14" fill="#202c3a" font-weight="600">Filter competing neighbours</text>
+<text x="28" y="576.32" font-size="12" fill="#56657a">At each query, with ≥2 neighbours and best count ≥6, keep counts</text>
+<text x="28" y="591.32" font-size="12" fill="#56657a">≥one quarter of best; otherwise keep all.</text>
+</g>
+<g data-stage="extend">
+<rect x="16" y="627" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="646.96" font-size="11" fill="#56657a" font-weight="600">Repeat and path resolution</text>
+<text x="28" y="669.04" font-size="14" fill="#202c3a" font-weight="600">Extend nonbranching paths</text>
+<text x="28" y="689.32" font-size="12" fill="#56657a">Extend right then left: both filtered degrees must be 1; stop at visited</text>
+<text x="28" y="704.32" font-size="12" fill="#56657a">vertices and mark each step.</text>
+</g>
+<g data-stage="write">
+<rect x="16" y="740" width="448" height="86" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="761.04" font-size="14" fill="#202c3a" font-weight="600">Keep and write long contigs</text>
+<text x="28" y="781.32" font-size="12" fill="#56657a">Spell reversed left extension + seed + right extension; emit paths</text>
+<text x="28" y="796.32" font-size="12" fill="#56657a">≥500 bp as FASTA with 80 bases per line.</text>
+<text x="28" y="810.96" font-size="11" fill="#56657a">Drops: paths shorter than 500 bp</text>
+</g>
+<g data-input="manifest">
+<rect x="16" y="64" width="448" height="48" fill="#edf2f3" rx="6"/>
+<text x="240" y="84.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Read manifest</text>
+<text x="240" y="101.96" font-size="11" fill="#56657a" text-anchor="middle">TSV with FASTQ paths</text>
+</g>
+<g>
+<rect x="16" y="858" width="448" height="48" fill="none" rx="6" stroke="#202c3a" stroke-width="1.5"/>
+<text x="240" y="878.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Contigs</text>
+<text x="240" y="895.96" font-size="11" fill="#56657a" text-anchor="middle">FASTA</text>
+</g>
+<rect x="16" y="924" width="8" height="8" transform="rotate(45 20 928)" fill="#D55E00"/>
+<text x="30" y="931.96" font-size="11" fill="#56657a">step uses a method outside the reference library (figure 2)</text>
+</svg>

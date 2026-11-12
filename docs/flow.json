@@ -1,0 +1,393 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "BloomTig",
+  "category": "assembly",
+  "source": {
+    "files": [
+      "build.sh",
+      "microasm.cpp",
+      "run.sh"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-12"
+  },
+  "inputs": [
+    {
+      "id": "manifest",
+      "label": "Read manifest",
+      "format": "TSV with FASTQ paths",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "contigs",
+      "label": "Contigs",
+      "format": "FASTA"
+    }
+  ],
+  "stages": [
+    {
+      "id": "encode",
+      "title": "Encode read k-mers",
+      "detail": "Pool Illumina reads as canonical 63-mers; reset at non-ACGT bases or Phred scores below 10.",
+      "methods": [],
+      "condition": null,
+      "drops": "non-Illumina rows",
+      "reads": [
+        "manifest"
+      ],
+      "evidence": [
+        {
+          "file": "run.sh",
+          "lines": [
+            19,
+            19
+          ],
+          "snippet": "exec \"$bin\" \"$1\" \"$2\" \"$3\""
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            412,
+            434
+          ],
+          "snippet": "if (cols.size() < 3 || cols[1] != \"illumina\") continue;"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            498,
+            505
+          ],
+          "snippet": "count_file(path, bloom, table, reads, kmers);"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            23,
+            25
+          ],
+          "snippet": "constexpr int K = 63;"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            437,
+            462
+          ],
+          "snippet": "if (b > 3 || q < 10) {"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            69,
+            71
+          ],
+          "snippet": "return x < rc ? x : rc;"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            455,
+            462
+          ],
+          "snippet": "u128 key = canonical(fw, rc);"
+        }
+      ]
+    },
+    {
+      "id": "count",
+      "title": "Count solid k-mers",
+      "detail": "Count occurrences only when 4 Bloom bits were set; keep exact stored counts ≥1, capped at 32,767.",
+      "methods": [
+        "read_error_handling/kmer_based_correction/solid_kmer_filtering"
+      ],
+      "condition": null,
+      "drops": "keys never admitted",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            174,
+            183
+          ],
+          "snippet": "seen = seen && ((bits_[idxs[i] >> 6] >> (idxs[i] & 63)) & 1ull);"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            458,
+            462
+          ],
+          "snippet": "if (bloom.seen_then_set(h)) table.increment(key, h);"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            203,
+            213
+          ],
+          "snippet": "counts_[pos] = (counts_[pos] & VISITED) | (c + 1);"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            26,
+            28
+          ],
+          "snippet": "constexpr uint16_t COUNT_MASK = 0x7fffu;"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            468,
+            475
+          ],
+          "snippet": "uint16_t choose_min_count() {"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            216,
+            223
+          ],
+          "snippet": "if (keys_[pos] == key) return c >= min_count ? static_cast<int>(pos) : -1;"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            507,
+            509
+          ],
+          "snippet": "uint16_t min_count = choose_min_count();"
+        }
+      ]
+    },
+    {
+      "id": "neighbours",
+      "title": "Find overlapping neighbours",
+      "detail": "Query an implicit de Bruijn graph during extension: solid 63-mers connect through exact 62-base overlaps.",
+      "methods": [
+        "graph_model/de_bruijn_graph/single_k_de_bruijn"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            294,
+            305
+          ],
+          "snippet": "u128 next = ((code << 2) | b) & K_MASK;"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            294,
+            305
+          ],
+          "snippet": "int slot = table_.find_solid(canonical(next, next_rc), min_count_);"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            308,
+            319
+          ],
+          "snippet": "int slot = table_.find_solid(canonical(prev, prev_rc), min_count_);"
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "title": "Filter competing neighbours",
+      "detail": "At each query, with ≥2 neighbours and best count ≥6, keep counts ≥one quarter of best; otherwise keep all.",
+      "methods": [
+        "repeat_and_path_resolution/path_selection/coverage_guided_traversal"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            305,
+            305
+          ],
+          "snippet": "return supported_edges(out);"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            319,
+            319
+          ],
+          "snippet": "return supported_edges(in);"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            390,
+            400
+          ],
+          "snippet": "if (edges.size() < 2) return edges;"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            390,
+            400
+          ],
+          "snippet": "if (best < 6) return edges;"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            390,
+            400
+          ],
+          "snippet": "if (static_cast<uint32_t>(edges[i].count) * 4 >= best) kept.push(edges[i]);"
+        }
+      ]
+    },
+    {
+      "id": "extend",
+      "title": "Extend nonbranching paths",
+      "detail": "Extend right then left: both filtered degrees must be 1; stop at visited vertices and mark each step.",
+      "methods": [
+        "repeat_and_path_resolution/path_selection/unitig_extraction"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            330,
+            335
+          ],
+          "snippet": "if (table_.count(i) < min_count_ || table_.visited(i)) continue;"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            337,
+            342
+          ],
+          "snippet": "extend_right(center, center_rc, right);"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            337,
+            342
+          ],
+          "snippet": "extend_left(center, center_rc, left);"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            362,
+            373
+          ],
+          "snippet": "if (in.size() != 1 || table_.visited(next.slot)) return;"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            376,
+            387
+          ],
+          "snippet": "if (out.size() != 1 || table_.visited(prev.slot)) return;"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            369,
+            372
+          ],
+          "snippet": "table_.mark(next.slot);"
+        }
+      ]
+    },
+    {
+      "id": "write",
+      "title": "Keep and write long contigs",
+      "detail": "Spell reversed left extension + seed + right extension; emit paths ≥500 bp as FASTA with 80 bases per line.",
+      "methods": [],
+      "condition": null,
+      "drops": "paths shorter than 500 bp",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            342,
+            348
+          ],
+          "snippet": "std::reverse(left.begin(), left.end());"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            344,
+            348
+          ],
+          "snippet": "seq += decode_kmer(center);"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            350,
+            355
+          ],
+          "snippet": "if (seq.size() >= 500) {"
+        },
+        {
+          "file": "microasm.cpp",
+          "lines": [
+            350,
+            355
+          ],
+          "snippet": "for (size_t p = 0; p < seq.size(); p += 80) {"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "encode"
+    ],
+    [
+      "count"
+    ],
+    [
+      "neighbours"
+    ],
+    [
+      "support"
+    ],
+    [
+      "extend"
+    ],
+    [
+      "write"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 2,
+      "last_row": 5,
+      "label": "For each unvisited solid seed"
+    }
+  ],
+  "bypass": []
+}
