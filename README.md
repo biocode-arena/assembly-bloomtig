@@ -22,9 +22,11 @@ Rank 16 of 23 in the assembly Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How BloomTig works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot. ◆ step uses a method outside the reference library (figure 2).*
 
-It encodes canonical 63-mers and uses a Bloom filter to admit repeated observations into an exact count table.
-Graph traversal removes locally weak alternatives when the strongest edge has sufficient support, then extends only through unambiguous predecessor and successor relationships.
-It writes unitigs of at least 500 bases.
+- Encodes canonical 63-mers
+- Uses a Bloom filter to admit repeated k-mers into a table of exact counts
+- Removes locally weak alternatives when the strongest edge has sufficient support
+- Extends only through unambiguous predecessor and successor relationships
+- Writes unitigs of at least 500 bases
 
 ## Design compared with established tools
 

@@ -106,7 +106,7 @@
         "read_error_handling/kmer_based_correction/solid_kmer_filtering"
       ],
       "condition": null,
-      "drops": "keys never admitted",
+      "drops": "k-mers absent from count table",
       "reads": [],
       "evidence": [
         {
